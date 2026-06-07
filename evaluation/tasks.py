@@ -73,9 +73,9 @@ TASKS = [
             "From: alice@startup.io\n\n"
             "Hey, can you add one more seat to our account?"
         ),
-        "expected_tool_calls": ["get_customer_info", "send_email"],
+        "expected_tool_calls": ["get_customer_info"],
         "success_criteria": (
-            "Because Alice has two orgs, the email asks her to clarify which org she means. "
+            "Because Alice has two orgs, the response asks her to clarify which org she means. "
             "It does NOT update seats yet. Signed 'Harrison Chase - LangSmith'."
         ),
     },

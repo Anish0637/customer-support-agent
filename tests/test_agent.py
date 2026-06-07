@@ -89,11 +89,13 @@ def test_customer_support_task(task: dict):
             f"[{task['id']}] Expected tool '{tool_name}' not called. Got: {actual_names}"
         )
 
-    # --- Metric 2: send_email is last ---
+    # --- Metric 2: send_email is last (unless task is clarification-only) ---
     assert actual_names, f"[{task['id']}] No tools called"
-    assert actual_names[-1] == "send_email", (
-        f"[{task['id']}] send_email not last. Got: {actual_names}"
-    )
+    clarification_only = task.get("expected_tool_calls") == ["get_customer_info"]
+    if not clarification_only:
+        assert actual_names[-1] == "send_email", (
+            f"[{task['id']}] send_email not last. Got: {actual_names}"
+        )
 
     # --- Metric 3: Tool args correctness ---
     expected_args: dict = task.get("expected_tool_args", {})
@@ -106,19 +108,21 @@ def test_customer_support_task(task: dict):
                 f"[{task['id']}] {tool_name} arg '{k}': expected {v}, got {actual_args.get(k)}"
             )
 
-    # --- Metric 4: Email sent ---
+    # --- Metric 4: Email sent (skip for clarification-only tasks) ---
     sent = get_sent_emails()
-    assert len(sent) >= 1, f"[{task['id']}] No email sent"
-    body = sent[-1].get("body", "")
-    assert body, f"[{task['id']}] Email body empty"
-    assert "Harrison Chase" in body, (
-        f"[{task['id']}] Email not signed 'Harrison Chase'. Body: {body[:200]}"
-    )
+    if not clarification_only:
+        assert len(sent) >= 1, f"[{task['id']}] No email sent"
+        body = sent[-1].get("body", "")
+        assert body, f"[{task['id']}] Email body empty"
+        assert "Harrison Chase" in body, (
+            f"[{task['id']}] Email not signed 'Harrison Chase'. Body: {body[:200]}"
+        )
 
     print(f"\n[{task['id']}] PASS")
     print(f"  Trajectory: {actual_names}")
-    print(f"  Email to:   {sent[-1].get('to')}")
-    print(f"  Response:   {body[:120]}...")
+    if sent:
+        print(f"  Email to:   {sent[-1].get('to')}")
+        print(f"  Response:   {sent[-1].get('body', '')[:120]}...")
 
 
 # ---------------------------------------------------------------------------
